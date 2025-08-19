@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TON Chart</title>
+  <style>
+    html,body{margin:0;padding:0;height:100%;background:#0e0e0f;color:#e6e6e6;font-family:system-ui,Arial}
+    header{padding:10px 14px;font-weight:600;border-bottom:1px solid #242424}
+    #wrap{height:calc(100% - 46px)}
+    iframe{width:100%;height:100%;border:0}
+    .row{padding:10px 14px;border-bottom:1px solid #242424;display:flex;gap:10px;align-items:center}
+    .row code{opacity:.85}
+    .bar{display:flex;gap:8px;align-items:center}
+    .bar a{color:#b5cdfa;text-decoration:none;border:1px solid #2b2b2b;padding:6px 10px;border-radius:8px}
+  </style>
+  <script>
+    function qp(n){return new URL(location.href).searchParams.get(n)||""}
+    function friendly(addr){return addr?addr.slice(0,4)+"..."+addr.slice(-4):"—"}
+    let WHICH = qp('embed') || 'gecko'; // gecko | dexs
+    const pairUrl = qp('pair'); // ссылка из DexScreener (если есть)
+    const token  = qp('token'); // EQ... master
+    function buildSrc(){
+      // GeckoTerminal: если знаем pair из DexScreener, попытаемся извлечь pool адрес
+      // Например: https://dexscreener.com/ton/<POOL> → <POOL>
+      let pool = "";
+      try { if (pairUrl) { const u=new URL(pairUrl); const parts=u.pathname.split("/").filter(Boolean); pool=parts.pop()||""; } } catch(e){}
+      if (WHICH==='gecko' && pool){
+        // GeckoTerminal embed: https://www.geckoterminal.com/ton/pools/<pool>?embed=1
+        return `https://www.geckoterminal.com/ton/pools/${pool}?embed=1`;
+      }
+      // DexScreener embed (если не блокирует фреймы в вашем окружении):
+      if (pairUrl){
+        return pairUrl + (pairUrl.includes("?") ? "&" : "?") + "embed=1&theme=dark&trades=0";
+      }
+      // Фоллбек — страница поиска по токену
+      return `https://dexscreener.com/ton/${encodeURIComponent(token||"")}`;
+    }
+    window.addEventListener('DOMContentLoaded', ()=>{
+      document.getElementById('token').textContent = token || "";
+      document.getElementById('pair').textContent = pairUrl || "(auto)";
+      document.getElementById('openDex').href = pairUrl || `https://dexscreener.com/ton/${encodeURIComponent(token||"")}`;
+      document.getElementById('frame').src = buildSrc();
+      document.getElementById('toggle').onclick = ()=>{
+        WHICH = (WHICH==='gecko'?'dexs':'gecko');
+        document.getElementById('frame').src = buildSrc();
+      };
+    });
+  </script>
+</head>
+<body>
+  <header>📈 График</header>
+  <div class="row">
+    <div class="bar">
+      <span>Token:</span><code id="token"></code>
+      <span>Pair:</span><code id="pair"></code>
+      <a id="openDex" target="_blank" rel="noopener">Открыть на DexScreener</a>
+      <a id="toggle" href="javascript:void(0)">Переключить Gecko/DexS</a>
+    </div>
+  </div>
+  <div id="wrap">
+    <iframe id="frame" allowfullscreen></iframe>
+  </div>
+</body>
+</html>
